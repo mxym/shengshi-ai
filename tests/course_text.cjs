@@ -18,6 +18,8 @@ async function check(browser, viewport) {
   });
   await page.goto(url);
   await page.click('[data-page="courses"]');
+  const intro = page.locator('[data-action="series-list"][data-value="intro"]');
+  if (await intro.isVisible()) await intro.click();
   await page.locator('[data-action="lesson-ten"]').first().click();
   const fill = (key, value) => page.fill('[data-l10-field="' + key + '"]', value);
   const click = (key, value) => page.click('[data-l10-action="' + key + '"]' +
