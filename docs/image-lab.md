@@ -32,6 +32,27 @@ ZHIJUE_IMAGE_MODEL="$models/bk-sdm-tiny" .venv/bin/python -B launch.py --port 80
 
 权重来源为 [BK-SDM-Tiny 模型卡](https://huggingface.co/nota-ai/bk-sdm-tiny) 和 [BK-SDM-Small 模型卡](https://huggingface.co/nota-ai/bk-sdm-small)。两者标注 CreativeML Open RAIL-M。项目只分发代码，权重由使用方在确认条款后单独取得。若另行分发模型，须核对许可第 4、5 节及附录的条件，包含提供许可文本、保留声明、标示修改和传递用途限制。[许可原文](https://huggingface.co/spaces/CompVis/stable-diffusion-license/blob/main/license.txt)
 
+## 同题实测
+
+在一台 Apple M6、16 GiB 统一内存的 Mac 上，用 CPython 3.13.18、PyTorch 2.9.1、Diffusers 0.36.0、Transformers 4.57.3 和 MPS 分别跑两个本机模型。每个模型单独启动一个进程，依次执行下表三次生成。推理使用 FP16、PNDMScheduler、512 × 512、18 步、引导系数 7.5，初始噪声由 CPU 随机数生成器产生。启用模型自带的图片检查。准备好依赖和权重后，推理无需网络或按次付费。
+
+- 苹果用 `a photo of a single red apple on a wooden table, soft daylight, close up`。
+- 茶壶用 `a photo of a single blue teapot on a wooden table, soft daylight, close up`。
+
+计时从进入生成函数到拿到 PNG，包含每个进程首张图的权重校验与加载。系统缓存可能不同。以下是一次试跑的观察，不能据此推算全班排队时间或稳定的成功率。
+
+| 描述与种子 | BK-SDM-Tiny | BK-SDM-Small |
+| --- | --- | --- |
+| 红苹果，42 | 27.050 秒。一个红苹果偏右，木纹铺满背景，果柄上方有浅色杂纹。 | 11.577 秒。一个红苹果偏右，果柄尖端的边界不清，木纹很明显。 |
+| 蓝茶壶，42 | 6.578 秒。右下有蓝壶，盖子放在左边，左上多出一件深蓝器皿。 | 6.770 秒。右下蓝壶有盖、壶嘴和把手，左上另有一个俯视的杯状物。 |
+| 红苹果，43 | 6.393 秒。仍为一颗，位置移到下方，背景变成灰褐色，果皮有浅黄色。 | 6.821 秒。仍为一颗，位置也靠下，背景与桌面有明显分界。 |
+
+**课堂首选 Tiny。** 它的权重少约 318 MB，两次加载后的耗时接近 Small。两者都画出了主体和颜色，茶壶题都自行补了器皿。若重点是壶盖、壶嘴和把手的结构，可用 Small 的结果对照。仅凭首张耗时无法判断哪一款通常启动更快。
+
+让学生逐条列出可见证据。左上方多出一只杯子，是否违背了“一个茶壶”？如果希望图上完全没有其他物品，下一次会怎样改写？固定种子 42 改描述，再固定苹果的描述把种子改到 43，分别观察主体和构图。后一次没有改主题，取景仍发生了变化。
+
+复跑下方脚本会在输出目录生成三张 PNG 和 `records.json`。这次的 SHA-256 前 12 位按表中顺序为 Tiny 的 `eb4b9a57c73c`、`8bdbc23af5b1`、`670b547e53b7` 和 Small 的 `a7c2240cccc7`、`35b76e6bf063`、`1602779f6dbd`。指纹可以核对文件是否相同。不同设备上重跑，画面和指纹都可能变。
+
 ## 开发与复查
 
 `GET /api/image-lab/status` 只检查本机配置与文件是否具备。一次真实请求如下。
